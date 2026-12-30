@@ -613,12 +613,12 @@
       </div>
 
       <div class="field-group">
-        <label class="field-label" for="voiceSelect">Голос браузера:</label>
+        <label class="field-label" for="voiceSelect">Голос озвучки:</label>
         <select class="voice-select" id="voiceSelect"></select>
       </div>
 
-      <div class="field-group">
-        <div class="field-label">Тон голоса:</div>
+      <div class="field-group" id="toneGroup">
+        <div class="field-label">Тон голоса (для голосов браузера):</div>
         <div class="tone-grid" id="toneGrid">
           <button type="button" class="tone-btn active" data-tone="normal">
             <span class="tone-ico">👩</span>
@@ -638,7 +638,7 @@
       <div class="field-group">
         <label class="checkbox-row">
           <input type="checkbox" id="synthToggle" checked />
-          <span>🎵 Играть звуки животных перед голосом</span>
+          <span>🐾 Настоящие звуки животных</span>
         </label>
       </div>
 
@@ -796,13 +796,16 @@
       // State
       let mode = 'learn'; // 'learn' | 'quiz'
       let soundEnabled = true;
-      let synthEnabled = localStorage.getItem('child_game_animals_synth') !== 'false';
+      let animalSoundsEnabled = localStorage.getItem('child_game_animals_sfx') !== 'false';
       let selectedTone = localStorage.getItem('child_game_animals_tone') || 'normal';
-      let savedVoiceURI = localStorage.getItem('child_game_animals_voice') || '';
+      let savedVoiceURI = localStorage.getItem('child_game_animals_voice') || 'neural:svetlana';
       let quizTarget = null;
       let quizLocked = false;
       let quizStars = 0;
       let toastTimer = null;
+      let playbackSeq = 0;
+      let activeAudio = null;
+      let pendingTimer = null;
 
       const TONE_PRESETS = {
         normal: { pitch: 1.05, rate: 0.95 },
@@ -810,7 +813,81 @@
         fairy:  { pitch: 0.78, rate: 0.86 }
       };
 
-      synthToggle.checked = synthEnabled;
+      synthToggle.checked = animalSoundsEnabled;
+
+      function stopAllAudio() {
+        playbackSeq += 1;
+        clearTimeout(pendingTimer);
+        if (activeAudio) {
+          try {
+            activeAudio.pause();
+            activeAudio.currentTime = 0;
+          } catch (e) {}
+          activeAudio = null;
+        }
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      }
+
+      function playMp3(src, seq, onDone) {
+        if (!soundEnabled || seq !== playbackSeq) return;
+        const audio = new Audio(src);
+        activeAudio = audio;
+        let finished = false;
+        const finish = (ok) => {
+          if (finished) return;
+          finished = true;
+          if (activeAudio === audio) activeAudio = null;
+          if (seq === playbackSeq && onDone) onDone(ok);
+        };
+        audio.addEventListener('ended', () => finish(true), { once: true });
+        audio.addEventListener('error', () => finish(false), { once: true });
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => finish(false));
+        }
+      }
+
+      function playRealAnimalSound(animal, seq, onDone) {
+        if (!soundEnabled || !animalSoundsEnabled) {
+          if (onDone) onDone();
+          return;
+        }
+        playMp3(`audio/animals/${animal.id}.mp3`, seq, (ok) => {
+          if (!ok && seq === playbackSeq) {
+            playAnimalSynth(animal.synth);
+            pendingTimer = setTimeout(() => {
+              if (seq === playbackSeq && onDone) onDone();
+            }, 420);
+          } else if (seq === playbackSeq && onDone) {
+            onDone();
+          }
+        });
+      }
+
+      function playHumanVoiceOrTTS(voiceKey, fallbackText, seq) {
+        if (!soundEnabled || seq !== playbackSeq) return;
+        if (savedVoiceURI === 'neural:svetlana' && voiceKey) {
+          playMp3(`audio/voice/${voiceKey}.mp3`, seq, (ok) => {
+            if (!ok && seq === playbackSeq) {
+              speakRu(fallbackText);
+            }
+          });
+        } else {
+          speakRu(fallbackText);
+        }
+      }
+
+      function playAnimalThenVoice(animal, voiceKey, fallbackText) {
+        stopAllAudio();
+        const seq = playbackSeq;
+        playRealAnimalSound(animal, seq, () => {
+          pendingTimer = setTimeout(() => {
+            playHumanVoiceOrTTS(voiceKey, fallbackText, seq);
+          }, 120);
+        });
+      }
 
       // Web Audio API
       let audioCtx = null;
@@ -824,9 +901,9 @@
         }
       }
 
-      // Playful synthesized animal sound cues
+      // Fallback synthesized animal sound cues
       function playAnimalSynth(type) {
-        if (!soundEnabled || !synthEnabled) return;
+        if (!soundEnabled || !animalSoundsEnabled) return;
         initAudio();
         if (!audioCtx) return;
 
@@ -941,34 +1018,37 @@
 
       function populateVoiceSelect() {
         voiceSelect.innerHTML = '';
-        if (availableRuVoices.length === 0) {
-          const opt = document.createElement('option');
-          opt.value = '';
-          opt.textContent = 'Авто (русский по умолчанию)';
-          voiceSelect.appendChild(opt);
-          return;
-        }
+
+        const neuralOpt = document.createElement('option');
+        neuralOpt.value = 'neural:svetlana';
+        neuralOpt.textContent = '👩 Светлана — живой голос (рекомендуется)';
+        voiceSelect.appendChild(neuralOpt);
 
         availableRuVoices.forEach((v) => {
           const opt = document.createElement('option');
           opt.value = v.voiceURI;
-          opt.textContent = `${v.name} (${v.lang})`;
+          opt.textContent = `🤖 ${v.name} (${v.lang})`;
           voiceSelect.appendChild(opt);
         });
 
-        if (activeVoice) {
-          voiceSelect.value = activeVoice.voiceURI;
+        voiceSelect.value = savedVoiceURI || 'neural:svetlana';
+        if (!voiceSelect.value) {
+          savedVoiceURI = 'neural:svetlana';
+          voiceSelect.value = 'neural:svetlana';
         }
       }
 
       function loadVoices() {
-        if (!('speechSynthesis' in window)) return;
+        if (!('speechSynthesis' in window)) {
+          populateVoiceSelect();
+          return;
+        }
         const allVoices = window.speechSynthesis.getVoices() || [];
         availableRuVoices = allVoices
           .filter((v) => v.lang && v.lang.toLowerCase().startsWith('ru'))
           .sort((a, b) => voiceQualityScore(b) - voiceQualityScore(a));
 
-        if (savedVoiceURI) {
+        if (savedVoiceURI && savedVoiceURI !== 'neural:svetlana') {
           activeVoice = availableRuVoices.find((v) => v.voiceURI === savedVoiceURI) || availableRuVoices[0] || null;
         } else {
           activeVoice = availableRuVoices[0] || null;
@@ -1038,8 +1118,8 @@
       });
 
       synthToggle.addEventListener('change', () => {
-        synthEnabled = synthToggle.checked;
-        localStorage.setItem('child_game_animals_synth', String(synthEnabled));
+        animalSoundsEnabled = synthToggle.checked;
+        localStorage.setItem('child_game_animals_sfx', String(animalSoundsEnabled));
       });
 
       btnTestVoice.addEventListener('click', () => {
@@ -1048,7 +1128,7 @@
           soundEnabled = true;
           soundBtn.textContent = '🔊';
         }
-        speakRu('Привет! Корова говорит: Му-у-у!');
+        playAnimalThenVoice(ANIMALS[0], 'cow', 'Корова говорит: Му-у-у!');
       });
 
       function showToast(text, isTryAgain = false) {
@@ -1157,10 +1237,9 @@
           clearSpeakingClasses();
           void card.offsetWidth;
           card.classList.add('speaking');
-          playAnimalSynth(animal.synth);
-          setTimeout(() => speakRu(animal.speech), 180);
+          playAnimalThenVoice(animal, animal.id, animal.speech);
           spawnBurst(cx, cy, 16);
-          setTimeout(() => card.classList.remove('speaking'), 1500);
+          setTimeout(() => card.classList.remove('speaking'), 2400);
           return;
         }
 
@@ -1174,23 +1253,33 @@
 
           clearSpeakingClasses();
           card.classList.add('correct');
+          stopAllAudio();
+          const seq = playbackSeq;
           playFanfare();
           spawnBurst(cx, cy, 38);
           showToast(`🎉 Молодец! Это ${animal.name.toLowerCase()}!`);
-          setTimeout(() => speakRu(`Молодец! Это ${animal.name}! ${animal.sound}`), 220);
+          const okKey = `ok_${1 + (quizStars % 3)}`;
+          pendingTimer = setTimeout(() => {
+            playHumanVoiceOrTTS(okKey, `Молодец! Это ${animal.name}!`, seq);
+          }, 280);
 
           setTimeout(() => {
             card.classList.remove('correct');
             quizLocked = false;
             if (mode === 'quiz') nextQuizQuestion();
-          }, 2100);
+          }, 2400);
         } else {
           card.classList.remove('wrong');
           void card.offsetWidth;
           card.classList.add('wrong');
-          playAnimalSynth(animal.synth);
+          stopAllAudio();
+          const seq = playbackSeq;
           showToast(`Это ${animal.name.toLowerCase()} (${animal.sound}). Попробуй ещё!`, true);
-          speakRu(`Это ${animal.name}. Попробуй ещё!`);
+          playRealAnimalSound(animal, seq, () => {
+            pendingTimer = setTimeout(() => {
+              playHumanVoiceOrTTS('try', `Это ${animal.name}. Попробуй ещё!`, seq);
+            }, 120);
+          });
         }
       }
 
@@ -1203,13 +1292,13 @@
         }
         quizTarget = next;
         quizSoundText.textContent = quizTarget.sound;
-        playAnimalSynth(quizTarget.synth);
-        setTimeout(() => speakRu(quizTarget.quizSpeech), 280);
+        playAnimalThenVoice(quizTarget, `${quizTarget.id}_q`, quizTarget.quizSpeech);
       }
 
       function setMode(newMode) {
         mode = newMode;
         clearSpeakingClasses();
+        stopAllAudio();
         btnLearn.classList.toggle('active', mode === 'learn');
         btnQuiz.classList.toggle('active', mode === 'quiz');
         quizBanner.classList.toggle('visible', mode === 'quiz');
@@ -1220,7 +1309,6 @@
           nextQuizQuestion();
         } else {
           quizTarget = null;
-          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         }
       }
 
@@ -1229,15 +1317,14 @@
 
       btnRepeat.addEventListener('click', () => {
         if (!quizTarget) return;
-        playAnimalSynth(quizTarget.synth);
-        setTimeout(() => speakRu(quizTarget.quizSpeech), 240);
+        playAnimalThenVoice(quizTarget, `${quizTarget.id}_q`, quizTarget.quizSpeech);
       });
 
       soundBtn.addEventListener('click', () => {
         soundEnabled = !soundEnabled;
         soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
-        if (!soundEnabled && 'speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
+        if (!soundEnabled) {
+          stopAllAudio();
         }
       });
     })();
