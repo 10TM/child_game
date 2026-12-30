@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Кто как говорит? 🐄</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: "Nunito", "Comic Sans MS", "Rounded Mplus 1c", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #74d4ff 0%, #b5ecff 52%, #b7f0a5 52%, #8be072 100%);
+      background-attachment: fixed;
+      color: #2b4560;
+      overflow-x: hidden;
+    }
+
+    /* Confetti canvas */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: clamp(24px, 4.5vw, 36px);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 3px 0 rgba(33, 107, 158, 0.35), 0 6px 14px rgba(33, 107, 158, 0.2);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mode-switch {
+      display: flex;
+      background: rgba(255, 255, 255, 0.85);
+      border: 3px solid #ffffff;
+      border-radius: 999px;
+      padding: 4px;
+      box-shadow: 0 6px 16px rgba(34, 96, 150, 0.16);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #42658a;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, #ff7eb3 0%, #ff5e8e 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(255, 94, 142, 0.35);
+    }
+
+    .icon-btn {
+      height: 46px;
+      min-width: 46px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 3px solid #ffffff;
+      background: rgba(255, 255, 255, 0.9);
+      font-size: 20px;
+      font-weight: 800;
+      color: #2b4c7e;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      box-shadow: 0 6px 16px rgba(34, 96, 150, 0.16);
+      transition: transform 0.14s ease, background 0.14s ease;
+      font-family: inherit;
+    }
+
+    .icon-btn:hover {
+      transform: translateY(-2px);
+      background: #ffffff;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Quiz banner */
+    .quiz-banner {
+      display: none;
+      background: rgba(255, 255, 255, 0.94);
+      border: 4px solid #ffffff;
+      border-radius: 28px;
+      padding: 16px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 28px rgba(34, 96, 150, 0.18);
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-banner.visible {
+      display: flex;
+    }
+
+    .quiz-prompt {
+      font-size: clamp(19px, 3vw, 25px);
+      font-weight: 900;
+      color: #2b4c7e;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-sound-tag {
+      background: linear-gradient(135deg, #ffd200 0%, #ff9f00 100%);
+      color: #ffffff;
+      padding: 4px 14px;
+      border-radius: 999px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    }
+
+    .quiz-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .repeat-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      background: linear-gradient(135deg, #4facfe 0%, #2f80ed 100%);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(30, 96, 185, 0.28);
+      transition: transform 0.12s ease;
+      font-family: inherit;
+    }
+
+    .repeat-btn:active {
+      transform: translateY(3px);
+    }
+
+    .stars-pill {
+      background: #fff7d6;
+      border: 2px solid #ffd54f;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #d97706;
+    }
+
+    /* Animals Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      position: relative;
+      border-radius: 28px;
+      border: 4px solid rgba(255, 255, 255, 0.95);
+      padding: 20px 12px 16px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 10px 0 rgba(0, 0, 0, 0.08), 0 14px 24px rgba(27, 88, 134, 0.16);
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+      overflow: visible;
+    }
+
+    .card:hover {
+      transform: translateY(-4px) scale(1.02);
+    }
+
+    .card:active {
+      transform: translateY(4px) scale(0.97);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    .card.speaking {
+      animation: bounceJump 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.9), 0 16px 32px rgba(255, 165, 0, 0.35);
+      z-index: 5;
+    }
+
+    .card.wrong {
+      animation: gentleShake 0.42s ease;
+    }
+
+    .card.correct {
+      animation: celebratePop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 0 0 7px #43e97b, 0 16px 32px rgba(67, 233, 123, 0.45);
+      z-index: 6;
+    }
+
+    @keyframes bounceJump {
+      0% { transform: scale(1) translateY(0); }
+      30% { transform: scale(1.1) translateY(-14px) rotate(-3deg); }
+      60% { transform: scale(1.06) translateY(-6px) rotate(3deg); }
+      100% { transform: scale(1) translateY(0) rotate(0); }
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px) rotate(-2deg); }
+      75% { transform: translateX(8px) rotate(2deg); }
+    }
+
+    @keyframes celebratePop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.15) rotate(-4deg); }
+      70% { transform: scale(1.1) rotate(4deg); }
+      100% { transform: scale(1); }
+    }
+
+    .emoji {
+      font-size: clamp(64px, 10vw, 84px);
+      line-height: 1.05;
+      display: block;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.14));
+      transition: transform 0.2s ease;
+    }
+
+    .card.speaking .emoji {
+      transform: scale(1.14);
+    }
+
+    .name {
+      font-size: 22px;
+      font-weight: 900;
+      color: #243b55;
+      margin-bottom: 4px;
+    }
+
+    .sound-label {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ff5e8e;
+    }
+
+    /* Hide the sound hint on cards during Quiz mode */
+    .quiz-mode .sound-label {
+      visibility: hidden;
+    }
+
+    /* Floating speech bubble above tapped card */
+    .speech-bubble {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: #ffffff;
+      color: #ff4d88;
+      font-size: 22px;
+      font-weight: 900;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 3px solid #ff7eb3;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease;
+      z-index: 10;
+    }
+
+    .speech-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 12px;
+      height: 12px;
+      background: #ffffff;
+      border-right: 3px solid #ff7eb3;
+      border-bottom: 3px solid #ff7eb3;
+    }
+
+    .card.speaking .speech-bubble,
+    .card.correct .speech-bubble {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+
+    /* Feedback toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(30px) scale(0.85);
+      background: linear-gradient(135deg, #43e97b 0%, #20bf6b 100%);
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 900;
+      padding: 12px 26px;
+      border-radius: 999px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 12px 26px rgba(32, 191, 107, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .toast.try-again {
+      background: linear-gradient(135deg, #ffb347 0%, #ff8c00 100%);
+      box-shadow: 0 12px 26px rgba(255, 140, 0, 0.35);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    @media (max-width: 520px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+      .card {
+        padding: 16px 8px 14px;
+        border-radius: 22px;
+      }
+      .name {
+        font-size: 19px;
+      }
+      .mode-btn {
+        padding: 7px 12px;
+        font-size: 14px;
+      }
+      .icon-btn {
+        height: 40px;
+        min-width: 40px;
+        font-size: 16px;
+      }
+      .toast {
+        font-size: 18px;
+        padding: 10px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <h1>🐾 Кто как говорит?</h1>
+      </div>
+
+      <div class="controls">
+        <div class="mode-switch">
+          <button class="mode-btn active" id="btnLearn">🎵 Изучаем</button>
+          <button class="mode-btn" id="btnQuiz">❓ Угадай!</button>
+        </div>
+        <button class="icon-btn" id="soundBtn" title="Звук" aria-label="Звук">🔊</button>
+        <a class="icon-btn" href="index.html" title="Игра Лопни пузырь">🫧 Пузыри</a>
+      </div>
+    </header>
+
+    <!-- Quiz Prompt Banner -->
+    <div class="quiz-banner" id="quizBanner">
+      <div class="quiz-prompt">
+        <span>Найди, кто говорит:</span>
+        <span class="quiz-sound-tag" id="quizSoundText">Му-у-у!</span>
+      </div>
+      <div class="quiz-actions">
+        <button class="repeat-btn" id="btnRepeat">🔊 Повторить</button>
+        <div class="stars-pill">⭐ <span id="quizStars">0</span></div>
+      </div>
+    </div>
+
+    <!-- Animals Grid -->
+    <main class="grid" id="animalsGrid"></main>
+  </div>
+
+  <div class="toast" id="toast">🎉 Молодец!</div>
+
+  <script>
+    (() => {
+      const ANIMALS = [
+        {
+          id: 'cow',
+          name: 'Корова',
+          emoji: '🐄',
+          sound: 'Му-у-у!',
+          speech: 'Корова говорит: Му-у-у!',
+          quizSpeech: 'Кто говорит: Му-у-у?',
+          bg: 'linear-gradient(135deg, #fff5d6 0%, #ffe09e 100%)',
+          synth: 'cow'
+        },
+        {
+          id: 'cat',
+          name: 'Кошка',
+          emoji: '🐱',
+          sound: 'Мяу-мяу!',
+          speech: 'Кошка говорит: Мяу-мяу!',
+          quizSpeech: 'Кто говорит: Мяу-мяу?',
+          bg: 'linear-gradient(135deg, #ffe0ec 0%, #ffb8d2 100%)',
+          synth: 'cat'
+        },
+        {
+          id: 'dog',
+          name: 'Собака',
+          emoji: '🐶',
+          sound: 'Гав-гав!',
+          speech: 'Собака говорит: Гав-гав!',
+          quizSpeech: 'Кто говорит: Гав-гав?',
+          bg: 'linear-gradient(135deg, #e0f2ff 0%, #b5deff 100%)',
+          synth: 'dog'
+        },
+        {
+          id: 'pig',
+          name: 'Свинка',
+          emoji: '🐷',
+          sound: 'Хрю-хрю!',
+          speech: 'Свинка говорит: Хрю-хрю!',
+          quizSpeech: 'Кто говорит: Хрю-хрю?',
+          bg: 'linear-gradient(135deg, #ffd6e8 0%, #ffa8cd 100%)',
+          synth: 'pig'
+        },
+        {
+          id: 'sheep',
+          name: 'Овечка',
+          emoji: '🐑',
+          sound: 'Бе-е-е!',
+          speech: 'Овечка говорит: Бе-е-е!',
+          quizSpeech: 'Кто говорит: Бе-е-е?',
+          bg: 'linear-gradient(135deg, #f3e8ff 0%, #dec4ff 100%)',
+          synth: 'sheep'
+        },
+        {
+          id: 'duck',
+          name: 'Уточка',
+          emoji: '🦆',
+          sound: 'Кря-кря!',
+          speech: 'Уточка говорит: Кря-кря!',
+          quizSpeech: 'Кто говорит: Кря-кря?',
+          bg: 'linear-gradient(135deg, #d8f8ff 0%, #9ce8ff 100%)',
+          synth: 'duck'
+        },
+        {
+          id: 'chicken',
+          name: 'Курочка',
+          emoji: '🐔',
+          sound: 'Ко-ко-ко!',
+          speech: 'Курочка говорит: Ко-ко-ко!',
+          quizSpeech: 'Кто говорит: Ко-ко-ко?',
+          bg: 'linear-gradient(135deg, #fff0d6 0%, #ffd099 100%)',
+          synth: 'chicken'
+        },
+        {
+          id: 'horse',
+          name: 'Лошадка',
+          emoji: '🐴',
+          sound: 'И-го-го!',
+          speech: 'Лошадка говорит: И-го-го!',
+          quizSpeech: 'Кто говорит: И-го-го?',
+          bg: 'linear-gradient(135deg, #f7e4d4 0%, #e6c1a3 100%)',
+          synth: 'horse'
+        },
+        {
+          id: 'frog',
+          name: 'Лягушка',
+          emoji: '🐸',
+          sound: 'Ква-ква!',
+          speech: 'Лягушка говорит: Ква-ква!',
+          quizSpeech: 'Кто говорит: Ква-ква?',
+          bg: 'linear-gradient(135deg, #dcffe4 0%, #a3f5b8 100%)',
+          synth: 'frog'
+        },
+        {
+          id: 'lion',
+          name: 'Лев',
+          emoji: '🦁',
+          sound: 'Р-р-р-р!',
+          speech: 'Лев рычит: Р-р-р-р!',
+          quizSpeech: 'Кто рычит: Р-р-р-р?',
+          bg: 'linear-gradient(135deg, #ffebd6 0%, #ffc482 100%)',
+          synth: 'lion'
+        },
+        {
+          id: 'elephant',
+          name: 'Слон',
+          emoji: '🐘',
+          sound: 'Ту-у-у!',
+          speech: 'Слон трубит: Ту-у-у!',
+          quizSpeech: 'Кто трубит: Ту-у-у?',
+          bg: 'linear-gradient(135deg, #e6efff 0%, #c2d6ff 100%)',
+          synth: 'elephant'
+        },
+        {
+          id: 'owl',
+          name: 'Сова',
+          emoji: '🦉',
+          sound: 'У-ху-у!',
+          speech: 'Сова говорит: У-ху-у!',
+          quizSpeech: 'Кто говорит: У-ху-у?',
+          bg: 'linear-gradient(135deg, #ebe6ff 0%, #cfc2ff 100%)',
+          synth: 'owl'
+        }
+      ];
+
+      // DOM elements
+      const grid = document.getElementById('animalsGrid');
+      const btnLearn = document.getElementById('btnLearn');
+      const btnQuiz = document.getElementById('btnQuiz');
+      const soundBtn = document.getElementById('soundBtn');
+      const quizBanner = document.getElementById('quizBanner');
+      const quizSoundText = document.getElementById('quizSoundText');
+      const btnRepeat = document.getElementById('btnRepeat');
+      const quizStarsEl = document.getElementById('quizStars');
+      const toast = document.getElementById('toast');
+
+      // State
+      let mode = 'learn'; // 'learn' | 'quiz'
+      let soundEnabled = true;
+      let quizTarget = null;
+      let quizLocked = false;
+      let quizStars = 0;
+      let toastTimer = null;
+
+      // Web Audio API
+      let audioCtx = null;
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      // Playful synthesized animal sound cues
+      function playAnimalSynth(type) {
+        if (!soundEnabled) return;
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+
+        const tone = (wave, startFreq, endFreq, startOffset, dur, vol = 0.2) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = wave;
+          const t0 = now + startOffset;
+          osc.frequency.setValueAtTime(startFreq, t0);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t0 + dur);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(vol, t0 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        };
+
+        switch (type) {
+          case 'cow':
+            tone('sawtooth', 145, 118, 0, 0.55, 0.12);
+            break;
+          case 'cat':
+            tone('triangle', 520, 760, 0, 0.18, 0.18);
+            tone('triangle', 760, 460, 0.18, 0.28, 0.16);
+            break;
+          case 'dog':
+            tone('sawtooth', 260, 170, 0, 0.12, 0.14);
+            tone('sawtooth', 280, 175, 0.17, 0.14, 0.14);
+            break;
+          case 'pig':
+            tone('sawtooth', 170, 230, 0, 0.12, 0.12);
+            tone('sawtooth', 165, 225, 0.16, 0.12, 0.12);
+            break;
+          case 'sheep':
+            for (let i = 0; i < 4; i++) {
+              tone('triangle', 330 + (i % 2) * 35, 310, i * 0.09, 0.08, 0.14);
+            }
+            break;
+          case 'duck':
+            tone('square', 420, 310, 0, 0.11, 0.09);
+            tone('square', 420, 300, 0.15, 0.11, 0.09);
+            break;
+          case 'chicken':
+            tone('triangle', 540, 680, 0, 0.08, 0.15);
+            tone('triangle', 540, 680, 0.11, 0.08, 0.15);
+            tone('triangle', 580, 760, 0.22, 0.11, 0.15);
+            break;
+          case 'horse':
+            tone('sawtooth', 620, 420, 0, 0.14, 0.1);
+            tone('sawtooth', 560, 360, 0.13, 0.16, 0.1);
+            tone('sawtooth', 480, 280, 0.28, 0.18, 0.1);
+            break;
+          case 'frog':
+            tone('triangle', 180, 340, 0, 0.11, 0.18);
+            tone('triangle', 180, 350, 0.16, 0.12, 0.18);
+            break;
+          case 'lion':
+            tone('sawtooth', 130, 82, 0, 0.5, 0.15);
+            break;
+          case 'elephant':
+            tone('sawtooth', 320, 720, 0, 0.24, 0.13);
+            tone('sawtooth', 720, 520, 0.24, 0.26, 0.12);
+            break;
+          case 'owl':
+            tone('sine', 420, 380, 0, 0.16, 0.2);
+            tone('sine', 380, 320, 0.22, 0.28, 0.2);
+            break;
+        }
+      }
+
+      function playFanfare() {
+        if (!soundEnabled) return;
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = now + i * 0.08;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.18, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }
+
+      // Russian Speech Synthesis
+      let ruVoice = null;
+      function loadVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        ruVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ru')) || null;
+      }
+      if ('speechSynthesis' in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+
+      function speakRu(text) {
+        if (!soundEnabled || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'ru-RU';
+          if (ruVoice) utter.voice = ruVoice;
+          utter.rate = 0.94;
+          utter.pitch = 1.12;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          // Ignore speech synthesis errors on unsupported browsers
+        }
+      }
+
+      function showToast(text, isTryAgain = false) {
+        toast.textContent = text;
+        toast.classList.toggle('try-again', isTryAgain);
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 1600);
+      }
+
+      // Confetti & Sparkles Canvas
+      const fxCanvas = document.getElementById('fxCanvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      const particles = [];
+
+      function resizeFx() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        fxCanvas.width = Math.floor(window.innerWidth * dpr);
+        fxCanvas.height = Math.floor(window.innerHeight * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeFx);
+      resizeFx();
+
+      function spawnBurst(x, y, count = 24) {
+        const colors = ['#ff5e8e', '#ffd200', '#4facfe', '#43e97b', '#b88cff', '#ff9f43'];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 90 + Math.random() * 240;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 90,
+            size: 4 + Math.random() * 5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1.1,
+            decay: 1.1 + Math.random() * 0.5
+          });
+        }
+      }
+
+      let lastFxTime = 0;
+      function fxLoop(ts) {
+        if (!lastFxTime) lastFxTime = ts;
+        const dt = Math.min(0.05, (ts - lastFxTime) / 1000);
+        lastFxTime = ts;
+
+        fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= p.decay * dt;
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, p.life);
+          fxCtx.fillStyle = p.color;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          fxCtx.fill();
+          fxCtx.restore();
+        }
+        requestAnimationFrame(fxLoop);
+      }
+      requestAnimationFrame(fxLoop);
+
+      // Build Animal Cards
+      const cardMap = new Map();
+      ANIMALS.forEach((animal) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'card';
+        card.style.background = animal.bg;
+        card.innerHTML = `
+          <div class="speech-bubble">${animal.sound}</div>
+          <span class="emoji">${animal.emoji}</span>
+          <div class="name">${animal.name}</div>
+          <div class="sound-label">${animal.sound}</div>
+        `;
+        card.addEventListener('click', (e) => handleCardTap(animal, card, e));
+        grid.appendChild(card);
+        cardMap.set(animal.id, card);
+      });
+
+      function clearSpeakingClasses() {
+        cardMap.forEach((el) => {
+          el.classList.remove('speaking', 'wrong', 'correct');
+        });
+      }
+
+      function handleCardTap(animal, card, event) {
+        initAudio();
+        const rect = card.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+
+        if (mode === 'learn') {
+          clearSpeakingClasses();
+          void card.offsetWidth;
+          card.classList.add('speaking');
+          playAnimalSynth(animal.synth);
+          setTimeout(() => speakRu(animal.speech), 180);
+          spawnBurst(cx, cy, 16);
+          setTimeout(() => card.classList.remove('speaking'), 1500);
+          return;
+        }
+
+        // Quiz mode
+        if (quizLocked || !quizTarget) return;
+
+        if (animal.id === quizTarget.id) {
+          quizLocked = true;
+          quizStars += 1;
+          quizStarsEl.textContent = quizStars;
+
+          clearSpeakingClasses();
+          card.classList.add('correct');
+          playFanfare();
+          spawnBurst(cx, cy, 38);
+          showToast(`🎉 Молодец! Это ${animal.name.toLowerCase()}!`);
+          setTimeout(() => speakRu(`Молодец! Это ${animal.name}! ${animal.sound}`), 220);
+
+          setTimeout(() => {
+            card.classList.remove('correct');
+            quizLocked = false;
+            if (mode === 'quiz') nextQuizQuestion();
+          }, 2100);
+        } else {
+          card.classList.remove('wrong');
+          void card.offsetWidth;
+          card.classList.add('wrong');
+          playAnimalSynth(animal.synth);
+          showToast(`Это ${animal.name.toLowerCase()} (${animal.sound}). Попробуй ещё!`, true);
+          speakRu(`Это ${animal.name}. Попробуй ещё!`);
+        }
+      }
+
+      function nextQuizQuestion() {
+        let next = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+        if (quizTarget && ANIMALS.length > 1) {
+          while (next.id === quizTarget.id) {
+            next = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+          }
+        }
+        quizTarget = next;
+        quizSoundText.textContent = quizTarget.sound;
+        playAnimalSynth(quizTarget.synth);
+        setTimeout(() => speakRu(quizTarget.quizSpeech), 280);
+      }
+
+      function setMode(newMode) {
+        mode = newMode;
+        clearSpeakingClasses();
+        btnLearn.classList.toggle('active', mode === 'learn');
+        btnQuiz.classList.toggle('active', mode === 'quiz');
+        quizBanner.classList.toggle('visible', mode === 'quiz');
+        grid.classList.toggle('quiz-mode', mode === 'quiz');
+
+        if (mode === 'quiz') {
+          quizLocked = false;
+          nextQuizQuestion();
+        } else {
+          quizTarget = null;
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+      }
+
+      btnLearn.addEventListener('click', () => setMode('learn'));
+      btnQuiz.addEventListener('click', () => setMode('quiz'));
+
+      btnRepeat.addEventListener('click', () => {
+        if (!quizTarget) return;
+        playAnimalSynth(quizTarget.synth);
+        setTimeout(() => speakRu(quizTarget.quizSpeech), 240);
+      });
+
+      soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        if (!soundEnabled && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
