@@ -370,6 +370,174 @@
       transform: translateX(-50%) translateY(0) scale(1);
     }
 
+    /* Voice Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 82, 128, 0.35);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal {
+      background: rgba(255, 255, 255, 0.97);
+      border: 4px solid #ffffff;
+      border-radius: 28px;
+      padding: 24px 22px;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(27, 88, 134, 0.28);
+      text-align: left;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 900;
+      color: #2b4c7e;
+    }
+
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #eef5fc;
+      color: #42658a;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      color: #4c6b94;
+      margin-bottom: 8px;
+    }
+
+    .voice-select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 2px solid #cfe3f8;
+      background: #f7fbff;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      color: #243b55;
+      outline: none;
+    }
+
+    .voice-select:focus {
+      border-color: #4facfe;
+    }
+
+    .tone-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tone-btn {
+      border: 2px solid #d9e9fa;
+      background: #f5faff;
+      border-radius: 16px;
+      padding: 10px 6px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      color: #3b5978;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .tone-btn span.tone-ico {
+      font-size: 22px;
+    }
+
+    .tone-btn.active {
+      background: linear-gradient(135deg, #ff7eb3 0%, #ff5e8e 100%);
+      border-color: #ff5e8e;
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(255, 94, 142, 0.28);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #3b5978;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: #ff5e8e;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .test-btn {
+      flex: 1;
+      border: none;
+      border-radius: 16px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #4facfe 0%, #2f80ed 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(30, 96, 185, 0.24);
+    }
+
+    .done-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 18px;
+      background: linear-gradient(135deg, #43e97b 0%, #20bf6b 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(20, 140, 74, 0.24);
+    }
+
     @media (max-width: 520px) {
       .grid {
         grid-template-columns: repeat(2, 1fr);
@@ -412,6 +580,7 @@
           <button class="mode-btn active" id="btnLearn">🎵 Изучаем</button>
           <button class="mode-btn" id="btnQuiz">❓ Угадай!</button>
         </div>
+        <button class="icon-btn" id="voiceBtn" title="Выбрать голос" aria-label="Выбрать голос">🗣️</button>
         <button class="icon-btn" id="soundBtn" title="Звук" aria-label="Звук">🔊</button>
         <a class="icon-btn" href="index.html" title="Игра Лопни пузырь">🫧 Пузыри</a>
       </div>
@@ -434,6 +603,51 @@
   </div>
 
   <div class="toast" id="toast">🎉 Молодец!</div>
+
+  <!-- Voice Settings Modal -->
+  <div class="modal-backdrop hidden" id="voiceModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
+      <div class="modal-header">
+        <div class="modal-title" id="voiceModalTitle">🗣️ Настройка голоса</div>
+        <button class="modal-close" id="closeVoiceModal" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="voiceSelect">Голос браузера:</label>
+        <select class="voice-select" id="voiceSelect"></select>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Тон голоса:</div>
+        <div class="tone-grid" id="toneGrid">
+          <button type="button" class="tone-btn active" data-tone="normal">
+            <span class="tone-ico">👩</span>
+            <span>Обычный</span>
+          </button>
+          <button type="button" class="tone-btn" data-tone="child">
+            <span class="tone-ico">👧</span>
+            <span>Детский</span>
+          </button>
+          <button type="button" class="tone-btn" data-tone="fairy">
+            <span class="tone-ico">🐻</span>
+            <span>Сказочный</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="checkbox-row">
+          <input type="checkbox" id="synthToggle" checked />
+          <span>🎵 Играть звуки животных перед голосом</span>
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="test-btn" id="btnTestVoice">🔊 Проверить</button>
+        <button type="button" class="done-btn" id="btnDoneVoice">Готово</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     (() => {
@@ -565,6 +779,14 @@
       const btnLearn = document.getElementById('btnLearn');
       const btnQuiz = document.getElementById('btnQuiz');
       const soundBtn = document.getElementById('soundBtn');
+      const voiceBtn = document.getElementById('voiceBtn');
+      const voiceModal = document.getElementById('voiceModal');
+      const closeVoiceModal = document.getElementById('closeVoiceModal');
+      const btnDoneVoice = document.getElementById('btnDoneVoice');
+      const btnTestVoice = document.getElementById('btnTestVoice');
+      const voiceSelect = document.getElementById('voiceSelect');
+      const toneGrid = document.getElementById('toneGrid');
+      const synthToggle = document.getElementById('synthToggle');
       const quizBanner = document.getElementById('quizBanner');
       const quizSoundText = document.getElementById('quizSoundText');
       const btnRepeat = document.getElementById('btnRepeat');
@@ -574,10 +796,21 @@
       // State
       let mode = 'learn'; // 'learn' | 'quiz'
       let soundEnabled = true;
+      let synthEnabled = localStorage.getItem('child_game_animals_synth') !== 'false';
+      let selectedTone = localStorage.getItem('child_game_animals_tone') || 'normal';
+      let savedVoiceURI = localStorage.getItem('child_game_animals_voice') || '';
       let quizTarget = null;
       let quizLocked = false;
       let quizStars = 0;
       let toastTimer = null;
+
+      const TONE_PRESETS = {
+        normal: { pitch: 1.05, rate: 0.95 },
+        child:  { pitch: 1.45, rate: 1.04 },
+        fairy:  { pitch: 0.78, rate: 0.86 }
+      };
+
+      synthToggle.checked = synthEnabled;
 
       // Web Audio API
       let audioCtx = null;
@@ -593,7 +826,7 @@
 
       // Playful synthesized animal sound cues
       function playAnimalSynth(type) {
-        if (!soundEnabled) return;
+        if (!soundEnabled || !synthEnabled) return;
         initAudio();
         if (!audioCtx) return;
 
@@ -690,17 +923,73 @@
         });
       }
 
-      // Russian Speech Synthesis
-      let ruVoice = null;
+      // Russian Speech Synthesis with voice picker & tone presets
+      let availableRuVoices = [];
+      let activeVoice = null;
+
+      function voiceQualityScore(v) {
+        const name = (v.name || '').toLowerCase();
+        let score = 0;
+        if (name.includes('google')) score += 50;
+        if (name.includes('siri')) score += 45;
+        if (name.includes('enhanced') || name.includes('premium') || name.includes('natural')) score += 40;
+        if (name.includes('katya') || name.includes('milena') || name.includes('irina') || name.includes('svetlana')) score += 20;
+        if (name.includes('yuri') || name.includes('dmitry')) score += 15;
+        if (v.localService) score += 5;
+        return score;
+      }
+
+      function populateVoiceSelect() {
+        voiceSelect.innerHTML = '';
+        if (availableRuVoices.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'Авто (русский по умолчанию)';
+          voiceSelect.appendChild(opt);
+          return;
+        }
+
+        availableRuVoices.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} (${v.lang})`;
+          voiceSelect.appendChild(opt);
+        });
+
+        if (activeVoice) {
+          voiceSelect.value = activeVoice.voiceURI;
+        }
+      }
+
       function loadVoices() {
         if (!('speechSynthesis' in window)) return;
-        const voices = window.speechSynthesis.getVoices();
-        ruVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ru')) || null;
+        const allVoices = window.speechSynthesis.getVoices() || [];
+        availableRuVoices = allVoices
+          .filter((v) => v.lang && v.lang.toLowerCase().startsWith('ru'))
+          .sort((a, b) => voiceQualityScore(b) - voiceQualityScore(a));
+
+        if (savedVoiceURI) {
+          activeVoice = availableRuVoices.find((v) => v.voiceURI === savedVoiceURI) || availableRuVoices[0] || null;
+        } else {
+          activeVoice = availableRuVoices[0] || null;
+        }
+
+        populateVoiceSelect();
       }
+
       if ('speechSynthesis' in window) {
         loadVoices();
         window.speechSynthesis.onvoiceschanged = loadVoices;
+      } else {
+        populateVoiceSelect();
       }
+
+      function updateToneUI() {
+        toneGrid.querySelectorAll('.tone-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tone === selectedTone);
+        });
+      }
+      updateToneUI();
 
       function speakRu(text) {
         if (!soundEnabled || !('speechSynthesis' in window)) return;
@@ -708,14 +997,59 @@
           window.speechSynthesis.cancel();
           const utter = new SpeechSynthesisUtterance(text);
           utter.lang = 'ru-RU';
-          if (ruVoice) utter.voice = ruVoice;
-          utter.rate = 0.94;
-          utter.pitch = 1.12;
+          if (activeVoice) utter.voice = activeVoice;
+          const preset = TONE_PRESETS[selectedTone] || TONE_PRESETS.normal;
+          utter.rate = preset.rate;
+          utter.pitch = preset.pitch;
           window.speechSynthesis.speak(utter);
         } catch (e) {
           // Ignore speech synthesis errors on unsupported browsers
         }
       }
+
+      // Voice settings modal events
+      function openVoiceSettings() {
+        loadVoices();
+        voiceModal.classList.remove('hidden');
+      }
+      function closeVoiceSettings() {
+        voiceModal.classList.add('hidden');
+      }
+
+      voiceBtn.addEventListener('click', openVoiceSettings);
+      closeVoiceModal.addEventListener('click', closeVoiceSettings);
+      btnDoneVoice.addEventListener('click', closeVoiceSettings);
+      voiceModal.addEventListener('click', (e) => {
+        if (e.target === voiceModal) closeVoiceSettings();
+      });
+
+      voiceSelect.addEventListener('change', () => {
+        savedVoiceURI = voiceSelect.value;
+        localStorage.setItem('child_game_animals_voice', savedVoiceURI);
+        activeVoice = availableRuVoices.find((v) => v.voiceURI === savedVoiceURI) || null;
+      });
+
+      toneGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.tone-btn');
+        if (!btn) return;
+        selectedTone = btn.dataset.tone;
+        localStorage.setItem('child_game_animals_tone', selectedTone);
+        updateToneUI();
+      });
+
+      synthToggle.addEventListener('change', () => {
+        synthEnabled = synthToggle.checked;
+        localStorage.setItem('child_game_animals_synth', String(synthEnabled));
+      });
+
+      btnTestVoice.addEventListener('click', () => {
+        initAudio();
+        if (!soundEnabled) {
+          soundEnabled = true;
+          soundBtn.textContent = '🔊';
+        }
+        speakRu('Привет! Корова говорит: Му-у-у!');
+      });
 
       function showToast(text, isTryAgain = false) {
         toast.textContent = text;
