@@ -866,26 +866,32 @@
         });
       }
 
-      function playHumanVoiceOrTTS(voiceKey, fallbackText, seq) {
+      function playHumanVoiceOrTTS(voiceKey, fallbackText, seq, onDone) {
         if (!soundEnabled || seq !== playbackSeq) return;
         if (savedVoiceURI === 'neural:svetlana' && voiceKey) {
           playMp3(`audio/voice/${voiceKey}.mp3`, seq, (ok) => {
             if (!ok && seq === playbackSeq) {
-              speakRu(fallbackText);
+              speakRu(fallbackText, () => {
+                if (seq === playbackSeq && onDone) onDone();
+              });
+            } else if (seq === playbackSeq && onDone) {
+              onDone();
             }
           });
         } else {
-          speakRu(fallbackText);
+          speakRu(fallbackText, () => {
+            if (seq === playbackSeq && onDone) onDone();
+          });
         }
       }
 
-      function playAnimalThenVoice(animal, voiceKey, fallbackText) {
+      function playVoiceThenAnimal(voiceKey, fallbackText, animal) {
         stopAllAudio();
         const seq = playbackSeq;
-        playRealAnimalSound(animal, seq, () => {
+        playHumanVoiceOrTTS(voiceKey, fallbackText, seq, () => {
           pendingTimer = setTimeout(() => {
-            playHumanVoiceOrTTS(voiceKey, fallbackText, seq);
-          }, 120);
+            playRealAnimalSound(animal, seq);
+          }, 90);
         });
       }
 
@@ -1071,8 +1077,11 @@
       }
       updateToneUI();
 
-      function speakRu(text) {
-        if (!soundEnabled || !('speechSynthesis' in window)) return;
+      function speakRu(text, onDone) {
+        if (!soundEnabled || !('speechSynthesis' in window)) {
+          if (onDone) onDone();
+          return;
+        }
         try {
           window.speechSynthesis.cancel();
           const utter = new SpeechSynthesisUtterance(text);
@@ -1081,9 +1090,13 @@
           const preset = TONE_PRESETS[selectedTone] || TONE_PRESETS.normal;
           utter.rate = preset.rate;
           utter.pitch = preset.pitch;
+          if (onDone) {
+            utter.onend = onDone;
+            utter.onerror = onDone;
+          }
           window.speechSynthesis.speak(utter);
         } catch (e) {
-          // Ignore speech synthesis errors on unsupported browsers
+          if (onDone) onDone();
         }
       }
 
@@ -1128,7 +1141,7 @@
           soundEnabled = true;
           soundBtn.textContent = '🔊';
         }
-        playAnimalThenVoice(ANIMALS[0], 'cow', 'Корова говорит: Му-у-у!');
+        playVoiceThenAnimal('cow_says', 'Корова говорит', ANIMALS[0]);
       });
 
       function showToast(text, isTryAgain = false) {
@@ -1237,9 +1250,9 @@
           clearSpeakingClasses();
           void card.offsetWidth;
           card.classList.add('speaking');
-          playAnimalThenVoice(animal, animal.id, animal.speech);
+          playVoiceThenAnimal(`${animal.id}_says`, `${animal.name} говорит`, animal);
           spawnBurst(cx, cy, 16);
-          setTimeout(() => card.classList.remove('speaking'), 2400);
+          setTimeout(() => card.classList.remove('speaking'), 2600);
           return;
         }
 
@@ -1272,14 +1285,8 @@
           card.classList.remove('wrong');
           void card.offsetWidth;
           card.classList.add('wrong');
-          stopAllAudio();
-          const seq = playbackSeq;
           showToast(`Это ${animal.name.toLowerCase()} (${animal.sound}). Попробуй ещё!`, true);
-          playRealAnimalSound(animal, seq, () => {
-            pendingTimer = setTimeout(() => {
-              playHumanVoiceOrTTS('try', `Это ${animal.name}. Попробуй ещё!`, seq);
-            }, 120);
-          });
+          playVoiceThenAnimal(`${animal.id}_says`, `${animal.name} говорит`, animal);
         }
       }
 
@@ -1292,7 +1299,7 @@
         }
         quizTarget = next;
         quizSoundText.textContent = quizTarget.sound;
-        playAnimalThenVoice(quizTarget, `${quizTarget.id}_q`, quizTarget.quizSpeech);
+        playVoiceThenAnimal('who_says', 'Кто так говорит?', quizTarget);
       }
 
       function setMode(newMode) {
@@ -1317,7 +1324,7 @@
 
       btnRepeat.addEventListener('click', () => {
         if (!quizTarget) return;
-        playAnimalThenVoice(quizTarget, `${quizTarget.id}_q`, quizTarget.quizSpeech);
+        playVoiceThenAnimal('who_says', 'Кто так говорит?', quizTarget);
       });
 
       soundBtn.addEventListener('click', () => {
